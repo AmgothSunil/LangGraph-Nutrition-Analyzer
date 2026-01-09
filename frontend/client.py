@@ -37,14 +37,24 @@ async def get_tools():
     try:
         client = MultiServerMCPClient({
             "nutrition": {
-                "url": "https://my-nutrition-server.onrender.com/mcp",
+                "url": "http://localhost:8000/mcp",
                 "transport": "streamable_http"
             }
         })
         tools = await client.get_tools()
         return tools
     except Exception as e:
-        print(f"Error fetching tools: {e}")
+        import traceback
+        error_msg = f"Error fetching tools: {e}\nFull traceback:\n{traceback.format_exc()}"
+        print(error_msg)
+        # Check if backend server is running
+        import requests
+        try:
+            response = requests.get("http://localhost:8000/", timeout=2)
+            print(f"Backend server is running. Status: {response.status_code}")
+        except requests.exceptions.RequestException as req_err:
+            print(f"⚠️  WARNING: Backend server at http://localhost:8000 is not reachable: {req_err}")
+            print("💡 Make sure to start the backend server with: python backend/server.py")
         return []
 
 # Create Graph Nodes
@@ -65,13 +75,13 @@ def Identify_foods(state: CalorieState):
     Food Items:
     - <food item> (<quantity>, <size/type>)
     """
-    response = client.models.generate_content(model="gemini-1.5-flash", contents=[part, prompt])
+    response = client.models.generate_content(model="gemini-2.5-flash", contents=[part, prompt])
     return {"food_items": response.text}
 
 async def fetch_calories(state: CalorieState):
     """Fetches calories asynchronously."""
     try:
-        llm = ChatGoogleGenerativeAI(model="gemini-1.5-flash", api_key=GEMINI_API_KEY)
+        llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", api_key=GEMINI_API_KEY)
         tools = await get_tools()
         agent = create_react_agent(
             model=llm,
@@ -101,7 +111,7 @@ async def user_query_chatbot(state: CalorieState):
     if not user_message:
         return {"user_result": state.get("result", "No result yet.")}
 
-    llm = ChatGoogleGenerativeAI(model="gemini-1.5-flash", api_key=GEMINI_API_KEY)
+    llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", api_key=GEMINI_API_KEY)
     tools = await get_tools()
     chatbot = create_react_agent(
         model=llm,

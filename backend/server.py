@@ -6,11 +6,6 @@ from langchain_community.utilities import WikipediaAPIWrapper
 
 app = FastAPI()
 mcp = FastMCP(name="Nutrition Info")
-app.mount("/mcp", mcp)
-
-@app.get("/")
-def read_root():
-    return {"status": "Nutrition Tool Server is running"}
 
 NUTRITIONIX_APP_ID = os.getenv("NUTRITIONIX_APP_ID")
 NUTRITIONIX_API_KEY = os.getenv("NUTRITIONIX_API_KEY")
@@ -36,6 +31,16 @@ def nutrition_fetch(query: str) -> dict:
 def wiki_search(query: str) -> str:
     wiki_wrapper = WikipediaAPIWrapper()
     return wiki_wrapper.run(query)
+
+# Create the ASGI app from FastMCP for streamable HTTP transport
+# The path is set to "/" because FastAPI strips "/mcp" prefix when mounting
+# Tools must be registered before creating the HTTP app
+mcp_app = mcp.http_app(transport="streamable-http", path="/")
+app.mount("/mcp", mcp_app, name="mcp")
+
+@app.get("/")
+def read_root():
+    return {"status": "Nutrition Tool Server is running"}
 
 if __name__ == "__main__":
     import uvicorn
