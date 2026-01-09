@@ -162,7 +162,7 @@ def create_calorie_graph():
 
     # edges
     builder.add_edge("identify_foods", "fetch_calories")
-    builder.add_edge("fetch_calories", END)
+    builder.add_edge("fetch_calories", "user_query")
     builder.add_edge("user_query", END)
 
     return builder.compile(checkpointer=memory)

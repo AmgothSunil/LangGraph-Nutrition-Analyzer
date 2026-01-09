@@ -1,7 +1,0 @@
-fastmcp
-fastapi 
-uvicorn
-python-dotenv
-requests
-wikipedia
-langchain_community

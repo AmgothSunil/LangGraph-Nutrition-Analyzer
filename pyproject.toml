@@ -1,7 +1,7 @@
 [project]
 name = "mcp-langgraph"
 version = "0.1.0"
-description = "Add your description here"
+description = "LLM-based food nutrition analyzer built with LangGraph to estimate calories and protein content."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
