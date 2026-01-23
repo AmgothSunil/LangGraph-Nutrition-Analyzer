@@ -32,15 +32,25 @@ class CalorieState(TypedDict):
     user_query: Optional[str]
     user_result: Optional[str]
 
-# Tools Loader 
-async def get_tools():
-    try:
-        client = MultiServerMCPClient({
+# Global MCP client instance (singleton pattern to avoid connection issues)
+_mcp_client = None
+
+async def get_mcp_client():
+    """Get or create the singleton MCP client instance."""
+    global _mcp_client
+    if _mcp_client is None:
+        _mcp_client = MultiServerMCPClient({
             "nutrition": {
                 "url": "http://localhost:8000/mcp",
                 "transport": "streamable_http"
             }
         })
+    return _mcp_client
+
+# Tools Loader 
+async def get_tools():
+    try:
+        client = await get_mcp_client()
         tools = await client.get_tools()
         return tools
     except Exception as e:
@@ -75,8 +85,18 @@ def Identify_foods(state: CalorieState):
     Food Items:
     - <food item> (<quantity>, <size/type>)
     """
-    response = client.models.generate_content(model="gemini-2.5-flash", contents=[part, prompt])
-    return {"food_items": response.text}
+    # Gemini can occasionally return 503 "model is overloaded"; retry with backoff.
+    last_err: Exception | None = None
+    for attempt in range(4):
+        try:
+            response = client.models.generate_content(model="gemini-2.5-flash", contents=[part, prompt])
+            return {"food_items": response.text}
+        except Exception as e:
+            last_err = e
+            # exponential backoff: 1s, 2s, 4s, 8s
+            import time
+            time.sleep(2**attempt)
+    return {"food_items": f"Image analysis failed (Gemini overloaded). Please try again.\n\nError: {last_err}"}
 
 async def fetch_calories(state: CalorieState):
     """Fetches calories asynchronously."""
